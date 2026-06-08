@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>吧檯英豪：餐飲英文聽力特訓</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap');
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background: linear-gradient(135deg, #1e1b18 0%, #0f0e0c 100%);
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Hide scrollbars for a clean app feel */
+        ::-webkit-scrollbar {
+            display: none;
+        }
+        /* Shake animation for wrong answers */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            75% { transform: translateX(8px); }
+        }
+        .shake {
+            animation: shake 0.2s ease-in-out 0s 2;
+        }
+        /* Custom neon text glow */
+        .neon-glow {
+            text-shadow: 0 0 10px rgba(217, 119, 6, 0.6);
+        }
+    </style>
+</head>
+<body class="flex justify-center items-center min-h-screen text-gray-100 p-3 select-none">
+
+    <!-- Mobile Device Container -->
+    <div id="app-container" class="w-full max-w-md h-[92vh] max-h-[800px] bg-[#2a2421] rounded-3xl shadow-2xl border border-amber-900/40 flex flex-col justify-between overflow-hidden relative">
+        
+        <!-- HEADER (Shared across game states) -->
+        <header id="game-header" class="hidden bg-[#1e1916] border-b border-amber-900/30 p-4 flex justify-between items-center z-10">
+            <div class="flex items-center gap-2">
+                <span class="text-2xl">🏆</span>
+                <div>
+                    <p id="header-user" class="text-xs text-amber-500 font-bold">班級姓名</p>
+                    <p id="game-stage-title" class="text-sm font-bold text-white">第一關：聽音辨字</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-4">
+                <div class="text-right">
+                    <span class="text-xs text-gray-400 block">時間</span>
+                    <span id="timer-display" class="font-mono text-lg text-amber-400 font-black neon-glow">00:00</span>
+                </div>
+                <div class="text-right">
+                    <span class="text-xs text-gray-400 block">進度</span>
+                    <span id="progress-display" class="text-sm font-bold text-amber-500">1/5</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- MAIN SCREEN CONTAINER -->
+        <main class="flex-1 overflow-y-auto px-5 py-4 flex flex-col justify-center">
+
+            <!-- SCREEN 1: LANDING PAGE -->
+            <section id="screen-landing" class="flex flex-col justify-between h-full py-6">
+                <div class="text-center my-auto space-y-6">
+                    <div class="inline-block bg-amber-900/20 border border-amber-500/30 rounded-2xl p-4 mb-2">
+                        <span class="text-6xl block mb-2">🍹</span>
+                        <h1 class="text-3xl font-black text-amber-500 tracking-wider neon-glow">吧檯英豪</h1>
+                        <p class="text-xs uppercase tracking-widest text-amber-600 font-bold mt-1">Beverage Service English</p>
+                    </div>
+                    <p class="text-sm text-gray-300 px-4 leading-relaxed">
+                        歡迎來到餐飲技術科專屬英文挑戰！本遊戲將測試你的<span class="text-amber-400 font-bold">吧檯聽力</span>與<span class="text-amber-400 font-bold">廚房情境反應</span>。完成三個關卡，看看誰是全班最速傳奇！
+                    </p>
+                </div>
+
+                <div class="space-y-4">
+                    <div class="space-y-3 bg-[#1e1916] p-4 rounded-2xl border border-amber-900/20">
+                        <div>
+                            <label class="block text-xs font-bold text-amber-500 uppercase tracking-wider mb-1">輸入班級 (Class)</label>
+                            <input type="text" id="input-class" placeholder="例如：餐一甲" class="w-full bg-[#2a2421] border border-amber-900/40 rounded-xl px-4 py-3 text-white placeholder-gray-600 focus:outline-none focus:border-amber-500 text-center font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-amber-500 uppercase tracking-wider mb-1">輸入姓名 (Name)</label>
+                            <input type="text" id="input-name" placeholder="例如：王小明" class="w-full bg-[#2a2421] border border-amber-900/40 rounded-xl px-4 py-3 text-white placeholder-gray-600 focus:outline-none focus:border-amber-500 text-center font-bold">
+                        </div>
+                    </div>
+                    <button onclick="startGame()" class="w-full bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 active:scale-[0.98] transition-all text-[#1a1105] font-black text-lg py-4 rounded-xl shadow-lg shadow-amber-900/20 flex justify-center items-center gap-2">
+                        <span>🚀</span> 開始特訓挑戰！
+                    </button>
+                </div>
+            </section>
+
+            <!-- SCREEN 2: GAMEPLAY -->
+            <section id="screen-game" class="hidden flex-col justify-between h-full py-2">
+                
+                <!-- Stage intro badge -->
+                <div id="stage-badge" class="bg-amber-900/10 border border-amber-500/20 text-center py-2 px-3 rounded-xl mb-4">
+                    <p id="stage-badge-text" class="text-xs text-amber-400 font-bold">第一關：聽音辨字接力賽</p>
+                </div>
+
+                <!-- Audio Trigger Area -->
+                <div class="flex flex-col items-center justify-center py-4 space-y-3 bg-[#1e1916]/50 rounded-2xl border border-amber-900/10">
+                    <button onclick="playCurrentQuestionAudio()" class="w-20 h-20 bg-gradient-to-br from-amber-500 to-amber-600 active:scale-95 transition-transform rounded-full flex items-center justify-center shadow-lg shadow-amber-500/20 group relative">
+                        <span class="text-3xl text-[#1a1105]">🔊</span>
+                        <span class="absolute -bottom-1 bg-[#2a2421] text-amber-400 text-[10px] px-2 py-0.5 rounded-full border border-amber-500/30 font-bold font-mono">PLAY</span>
+                    </button>
+                    <p id="audio-hint" class="text-xs text-gray-400 animate-pulse text-center px-4">點擊金色按鈕聆聽吧檯對話</p>
+                </div>
+
+                <!-- Interactive Zone (Changes dynamically per stage) -->
+                <div class="flex-1 flex flex-col justify-center my-4">
+                    
+                    <!-- AREA A: WORD PUZZLE (Stage 1) -->
+                    <div id="stage1-area" class="space-y-4 hidden">
+                        <div class="min-h-[80px] bg-[#1a1512] rounded-xl p-3 border border-amber-900/30 flex flex-wrap gap-2 items-center justify-center content-center" id="puzzle-slots">
+                            <!-- Selected words will appear here -->
+                        </div>
+                        <div class="flex flex-wrap gap-2 justify-center" id="puzzle-words">
+                            <!-- Shuffled words buttons go here -->
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="clearPuzzle()" class="flex-1 bg-zinc-800 text-gray-300 font-bold py-3 rounded-xl text-sm border border-zinc-700 active:scale-95 transition-transform">
+                                🔄 重來
+                            </button>
+                            <button onclick="checkPuzzleAnswer()" class="flex-1 bg-amber-600 hover:bg-amber-500 text-white font-black py-3 rounded-xl text-sm shadow-md active:scale-95 transition-transform">
+                                ✅ 送出答案
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- AREA B: MULTIPLE CHOICE (Stage 2 & 3) -->
+                    <div id="stage23-area" class="space-y-3 hidden">
+                        <div id="choice-context" class="bg-amber-950/20 border border-amber-900/30 p-3 rounded-xl text-center">
+                            <!-- Context/Scenario description in Chinese -->
+                            <p class="text-xs text-amber-500 font-bold mb-1">情境大考驗</p>
+                            <p id="choice-context-text" class="text-sm text-gray-200">主廚正在對你說話...</p>
+                        </div>
+                        <div class="space-y-2" id="choices-container">
+                            <!-- Choice buttons will be injected here -->
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Footer tip -->
+                <p id="bottom-tip" class="text-[10px] text-gray-500 text-center">遇到問題？多點擊一次 🔊 按鈕仔細聽聽看！</p>
+            </section>
+
+            <!-- SCREEN 3: RESULT SCREEN -->
+            <section id="screen-result" class="hidden flex-col justify-between h-full py-4 text-center">
+                <div class="space-y-6 my-auto">
+                    <div>
+                        <span class="text-6xl block animate-bounce mb-2">🏆</span>
+                        <h2 class="text-2xl font-black text-amber-500 tracking-wide neon-glow">特訓完成！</h2>
+                        <p class="text-xs text-gray-400 mt-1">恭喜你獲得吧檯英豪合格證書</p>
+                    </div>
+
+                    <!-- Certificate / Result Box -->
+                    <div class="bg-[#1e1916] border border-amber-500/20 rounded-2xl p-5 shadow-inner space-y-4 max-w-sm mx-auto relative overflow-hidden">
+                        <!-- Decorative Ribbons -->
+                        <div class="absolute top-0 right-0 w-16 h-16 bg-amber-500/10 rounded-bl-full pointer-events-none"></div>
+                        
+                        <div class="border-b border-amber-900/20 pb-3">
+                            <span class="text-[10px] text-amber-500 font-bold tracking-widest uppercase">BAR ENGLISH CERTIFICATE</span>
+                            <h3 id="result-user" class="text-xl font-black text-white mt-1">餐一甲 王小明</h3>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4 py-2">
+                            <div class="bg-[#2a2421]/60 p-3 rounded-xl border border-amber-900/10">
+                                <span class="text-xs text-gray-400 block mb-1">挑戰總時間</span>
+                                <span id="result-time" class="text-2xl font-black text-amber-400 font-mono">01:45</span>
+                            </div>
+                            <div class="bg-[#2a2421]/60 p-3 rounded-xl border border-amber-900/10">
+                                <span class="text-xs text-gray-400 block mb-1">特訓總答對</span>
+                                <span id="result-score" class="text-2xl font-black text-emerald-400 font-mono">15/15</span>
+                            </div>
+                        </div>
+
+                        <div class="pt-3 border-t border-amber-900/20">
+                            <p class="text-xs text-gray-400">系統評價</p>
+                            <p id="result-rank" class="text-lg font-extrabold text-amber-400 mt-1">👑 極佳！完美的餐飲英語達人</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="space-y-3">
+                    <button onclick="restartGame()" class="w-full bg-amber-600 hover:bg-amber-500 text-[#1a1105] font-black text-lg py-4 rounded-xl shadow-lg active:scale-95 transition-transform flex justify-center items-center gap-2">
+                        <span>🔄</span> 再次挑戰，突破紀錄！
+                    </button>
+                    <p class="text-xs text-gray-500">提示：你可以將此畫面截圖傳給老師登記成績喔！</p>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- JAVASCRIPT GAME LOGIC -->
+    <script>
+        // --- DATA SECTION: Selected Questions from all 3 chapters ---
+        const STAGE1_QUESTIONS = [
+            {
+                text: "What can I get for you?",
+                words: ["What", "can", "I", "get", "for", "you?"]
+            },
+            {
+                text: "Would you like that on tap or in a can?",
+                words: ["Would", "you", "like", "that", "on tap", "or", "in a can?"]
+            },
+            {
+                text: "A pint of Budweiser coming up.",
+                words: ["A pint", "of Budweiser", "coming up."]
+            },
+            {
+                text: "How would you like your whisky straight up or on the rocks?",
+                words: ["How", "would you", "like", "your whisky", "straight up", "or on the rocks?"]
+            },
+            {
+                text: "Can I have a pint of beer please?",
+                words: ["Can I", "have", "a pint", "of beer", "please?"]
+            }
+        ];
+
+        const STAGE2_QUESTIONS = [
+            {
+                audioText: "How's your project going? The VIP guests are arriving in 10 minutes!",
+                context: "主廚緊張大喊：「前台進度如何？VIP客人十分鐘內要到了！」",
+                choices: [
+                    { text: "Everything is going well.", isCorrect: true },
+                    { text: "The project is behind schedule.", isCorrect: false },
+                    { text: "Unfortunately, I can't meet the deadline.", isCorrect: false }
+                ]
+            },
+            {
+                audioText: "Wow, you already finished all the baking prep work?",
+                context: "主廚高興讚歎：「哇，你居然提早把烘焙備料都做完了？」",
+                choices: [
+                    { text: "I'm ahead of schedule.", isCorrect: true },
+                    { text: "The project is behind schedule.", isCorrect: false },
+                    { text: "I'm halfway there.", isCorrect: false }
+                ]
+            },
+            {
+                audioText: "Are the desserts ready? We need them on table 5 now!",
+                context: "主廚急催：「甜點準備好了沒？5號桌客人現在就要！」",
+                choices: [
+                    { text: "I'm running a little behind.", isCorrect: true },
+                    { text: "My project is almost done.", isCorrect: false },
+                    { text: "Everything is going according to the schedule.", isCorrect: false }
+                ]
+            },
+            {
+                audioText: "You're doing fine. Good going. Keep it up.",
+                context: "聽完主廚語氣，他剛剛是在跟你說什麼呢？",
+                choices: [
+                    { text: "稱讚我「做得很好，繼續保持！」", isCorrect: true },
+                    { text: "抱怨工作進度落後", isCorrect: false },
+                    { text: "命令我立刻清理洗碗槽", isCorrect: false }
+                ]
+            },
+            {
+                audioText: "I knew you could do it. You must have been practicing. You're getting better and better.",
+                context: "主廚面帶微笑對你講了這串話。代表他的評價是什麼？",
+                choices: [
+                    { text: "「我就知道你行，你一定練習很久，越做越棒！」", isCorrect: true },
+                    { text: "「進度太慢，你要加強練習速度。」", isCorrect: false },
+                    { text: "「這是你的最後期限，請加強警覺。」", isCorrect: false }
+                ]
+            }
+        ];
+
+        const STAGE3_QUESTIONS = [
+            {
+                audioText: "Can I smoke inside?",
+                context: "外國顧客在吧檯默默拿著打火機，並開口問這句話。你該如何回覆？",
+                choices: [
+                    { text: "Unfortunately, we don't allow smoking in the bar.", isCorrect: true },
+                    { text: "A pint of Budweiser coming up.", isCorrect: false },
+                    { text: "What can I get for you?", isCorrect: false }
+                ]
+            },
+            {
+                audioText: "What is your best recommendation?",
+                context: "顧客坐了下來，表示有選擇障礙，問你主推什麼：",
+                choices: [
+                    { text: "My suggestion is cocktails.", isCorrect: true },
+                    { text: "Whisky is my favorite.", isCorrect: false },
+                    { text: "Our happy hour is from 9 p.m. to 11 p.m.", isCorrect: false }
+                ]
+            },
+            {
+                audioText: "Hey buddy! I won the game tonight! I'm on cloud nine!",
+                context: "老外顧客拍拍你的肩膀，極度高興地喊說他贏了今晚的球賽！",
+                choices: [
+                    { text: "Congratulations! Let's make a toast to the good life.", isCorrect: true },
+                    { text: "Unfortunately, we don't allow smoking in the bar.", isCorrect: false },
+                    { text: "Is this your first time here?", isCorrect: false }
+                ]
+            },
+            {
+                audioText: "Our boss was over the moon all week after he got the contract.",
+                context: "顧客跟你分享他老闆的心情。這句話裡的 'over the moon' 是指老闆心情如何？",
+                choices: [
+                    { text: "高興到極點、欣喜若狂", isCorrect: true },
+                    { text: "生氣到想飛去月球", isCorrect: false },
+                    { text: "像太空人一樣困惑", isCorrect: false }
+                ]
+            },
+            {
+                audioText: "I just flew in from New York this morning.",
+                context: "顧客主動聊起他今天剛從紐約搭機抵達。你該怎麼禮貌搭話？",
+                choices: [
+                    { text: "Where are you coming from?", isCorrect: true },
+                    { text: "Everything is going well.", isCorrect: false },
+                    { text: "What drinks do you offer?", isCorrect: false }
+                ]
+            }
+        ];
+
+        // --- APP STATE ---
+        let currentStage = 1; // 1: Word Puzzle, 2: Chef Progress, 3: Bar Situational
+        let currentQuestionIdx = 0;
+        let score = 0;
+        let totalQuestions = STAGE1_QUESTIONS.length + STAGE2_QUESTIONS.length + STAGE3_QUESTIONS.length;
+        
+        let timerInterval = null;
+        let startTime = null;
+        let totalElapsedSeconds = 0;
+
+        let userClass = "";
+        let userName = "";
+
+        // State for Stage 1 Word puzzle
+        let selectedWords = [];
+
+        // --- SOUND EFFECTS (Web Audio API) ---
+        function playSfx(type) {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+
+                if (type === 'correct') {
+                    // Delightful chime
+                    osc.frequency.setValueAtTime(523.25, ctx.currentTime); // C5
+                    osc.frequency.setValueAtTime(659.25, ctx.currentTime + 0.1); // E5
+                    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.35);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.35);
+                } else if (type === 'wrong') {
+                    // Buzz / Error
+                    osc.frequency.setValueAtTime(160, ctx.currentTime);
+                    osc.frequency.linearRampToValueAtTime(110, ctx.currentTime + 0.25);
+                    gain.gain.setValueAtTime(0.12, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.3);
+                }
+            } catch (e) {
+                console.log("Web Audio not supported or blocked by security settings.");
+            }
+        }
+
+        // --- TEXT TO SPEECH (Web Speech API) ---
+        function speakEnglishText(text) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel(); // Stop current speech
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'en-US';
+                utterance.rate = 0.82; // Friendly pace for A1 learners
+                window.speechSynthesis.speak(utterance);
+            } else {
+                console.log("Speech synthesis not supported in this browser.");
+            }
+        }
+
+        // --- GAME CONTROLLERS ---
+        function startGame() {
+            const classInput = document.getElementById('input-class').value.trim();
+            const nameInput = document.getElementById('input-name').value.trim();
+
+            if (!classInput || !nameInput) {
+                alert("請填寫班級和姓名再開始挑戰喔！");
+                return;
+            }
+
+            userClass = classInput;
+            userName = nameInput;
+
+            // Setup Header Information
+            document.getElementById('header-user').innerText = `${userClass} ${userName}`;
+            document.getElementById('game-header').classList.remove('hidden');
+
+            // Switch Screen
+            document.getElementById('screen-landing').classList.add('hidden');
+            document.getElementById('screen-game').classList.remove('hidden');
+
+            // Start Timer
+            startTimer();
+
+            // Set up Stage 1
+            currentStage = 1;
+            currentQuestionIdx = 0;
+            score = 0;
+            loadQuestion();
+        }
+
+        function startTimer() {
+            startTime = Date.now();
+            timerInterval = setInterval(() => {
+                const elapsed = Math.floor((Date.now() - startTime) / 1000);
+                totalElapsedSeconds = elapsed;
+                const minutes = String(Math.floor(elapsed / 60)).padStart(2, '0');
+                const seconds = String(elapsed % 60).padStart(2, '0');
+                document.getElementById('timer-display').innerText = `${minutes}:${seconds}`;
+            }, 1000);
+        }
+
+        function stopTimer() {
+            clearInterval(timerInterval);
+        }
+
+        function getCurrentQuestion() {
+            if (currentStage === 1) return STAGE1_QUESTIONS[currentQuestionIdx];
+            if (currentStage === 2) return STAGE2_QUESTIONS[currentQuestionIdx];
+            return STAGE3_QUESTIONS[currentQuestionIdx];
+        }
+
+        function loadQuestion() {
+            selectedWords = [];
+            
+            // Set Stage Info
+            const progressSpan = document.getElementById('progress-display');
+            const totalStageQuestions = currentStage === 1 ? STAGE1_QUESTIONS.length :
+                                        currentStage === 2 ? STAGE2_QUESTIONS.length : STAGE3_QUESTIONS.length;
+            progressSpan.innerText = `${currentQuestionIdx + 1}/${totalStageQuestions}`;
+
+            // Reset layouts
+            document.getElementById('stage1-area').classList.add('hidden');
+            document.getElementById('stage23-area').classList.add('hidden');
+            document.getElementById('app-container').classList.remove('shake');
+
+            const currentQ = getCurrentQuestion();
+
+            if (currentStage === 1) {
+                // STAGE 1: WORD PUZZLE
+                document.getElementById('game-stage-title').innerText = "第一關：聽音辨字";
+                document.getElementById('stage-badge-text').innerText = "🥇 第一關：聽音辨字接力賽 (1-5題)";
+                document.getElementById('audio-hint').innerText = "點擊金色按鈕聆聽吧檯對話並拼字";
+                document.getElementById('stage1-area').classList.remove('hidden');
+
+                renderPuzzle(currentQ);
+            } else if (currentStage === 2) {
+                // STAGE 2: CHEF AUDIO
+                document.getElementById('game-stage-title').innerText = "第二關：進度線回報";
+                document.getElementById('stage-badge-text').innerText = "🥈 第二關：主廚進度回報線 (6-10題)";
+                document.getElementById('audio-hint').innerText = "點擊金色按鈕聆聽主廚說話與音調";
+                document.getElementById('stage23-area').classList.remove('hidden');
+                document.getElementById('choice-context-text').innerText = currentQ.context;
+
+                renderChoices(currentQ);
+            } else {
+                // STAGE 3: BAR SITUATION
+                document.getElementById('game-stage-title').innerText = "第三關：盲盒實境秀";
+                document.getElementById('stage-badge-text').innerText = "🥉 第三關：盲盒酒吧實境秀 (11-15題)";
+                document.getElementById('audio-hint').innerText = "點擊金色按鈕聆聽外國客人的訴求";
+                document.getElementById('stage23-area').classList.remove('hidden');
+                document.getElementById('choice-context-text').innerText = currentQ.context;
+
+                renderChoices(currentQ);
+            }
+
+            // Play voice automatically for better flow (user gesture required on first interaction, subsequent runs will work smoothly)
+            setTimeout(() => {
+                playCurrentQuestionAudio();
+            }, 400);
+        }
+
+        function playCurrentQuestionAudio() {
+            const currentQ = getCurrentQuestion();
+            if (currentStage === 1) {
+                speakEnglishText(currentQ.text);
+            } else {
+                speakEnglishText(currentQ.audioText);
+            }
+        }
+
+        // --- STAGE 1 LOGIC (PUZZLE) ---
+        function renderPuzzle(question) {
+            // Shuffle words
+            const shuffled = [...question.words].sort(() => Math.random() - 0.5);
+            
+            const puzzleSlots = document.getElementById('puzzle-slots');
+            const puzzleWords = document.getElementById('puzzle-words');
+
+            puzzleSlots.innerHTML = "";
+            puzzleWords.innerHTML = "";
+
+            if (selectedWords.length === 0) {
+                puzzleSlots.innerHTML = `<span class="text-xs text-gray-500 italic">在下方點擊單字來組成句子...</span>`;
+            }
+
+            // Render word buttons
+            shuffled.forEach((word) => {
+                const btn = document.createElement('button');
+                btn.className = "bg-zinc-800 text-amber-100 border border-amber-900/40 font-semibold px-3 py-2 rounded-xl text-sm active:scale-95 transition-transform";
+                btn.innerText = word;
+                btn.onclick = () => selectWord(word, btn);
+                puzzleWords.appendChild(btn);
+            });
+        }
+
+        function selectWord(word, btnElement) {
+            // If already clicked, ignore (or can hide/disable)
+            if (btnElement.classList.contains('opacity-30')) return;
+
+            // Add to selected array
+            selectedWords.push(word);
+            btnElement.classList.add('opacity-30'); // Visual indicator
+            
+            updatePuzzleSlots();
+        }
+
+        function updatePuzzleSlots() {
+            const puzzleSlots = document.getElementById('puzzle-slots');
+            puzzleSlots.innerHTML = "";
+
+            if (selectedWords.length === 0) {
+                puzzleSlots.innerHTML = `<span class="text-xs text-gray-500 italic">在下方點擊單字來組成句子...</span>`;
+                return;
+            }
+
+            selectedWords.forEach((word, idx) => {
+                const badge = document.createElement('span');
+                badge.className = "bg-amber-900/30 text-amber-300 px-2 py-1.5 rounded-lg text-sm border border-amber-500/30 font-bold font-mono";
+                badge.innerText = word;
+                puzzleSlots.appendChild(badge);
+            });
+        }
+
+        function clearPuzzle() {
+            selectedWords = [];
+            updatePuzzleSlots();
+            
+            // Restore opacity of all source buttons
+            const wordButtons = document.getElementById('puzzle-words').children;
+            for (let btn of wordButtons) {
+                btn.classList.remove('opacity-30');
+            }
+        }
+
+        function checkPuzzleAnswer() {
+            const currentQ = getCurrentQuestion();
+            const formattedExpected = currentQ.words.join(' ');
+            const formattedActual = selectedWords.join(' ');
+
+            if (formattedExpected === formattedActual) {
+                // Correct!
+                playSfx('correct');
+                score++;
+                flashFeedback(true);
+                nextQuestion();
+            } else {
+                // Wrong!
+                playSfx('wrong');
+                triggerShake();
+                alert("噢！排列順序不對喔。請多聽一次語音重來！");
+                clearPuzzle();
+            }
+        }
+
+        // --- STAGE 2 & 3 LOGIC (MULTIPLE CHOICE) ---
+        function renderChoices(question) {
+            const container = document.getElementById('choices-container');
+            container.innerHTML = "";
+
+            // Shuffle choices so student cannot easily memorize layout
+            const shuffledChoices = [...question.choices].sort(() => Math.random() - 0.5);
+
+            shuffledChoices.forEach((choice) => {
+                const btn = document.createElement('button');
+                btn.className = "w-full text-left bg-zinc-800 hover:bg-zinc-700 text-white font-medium p-4 rounded-xl border border-zinc-700 flex justify-between items-center active:scale-[0.99] transition-transform text-sm leading-relaxed";
+                btn.innerHTML = `
+                    <span>${choice.text}</span>
+                    <span class="text-xs text-zinc-500 font-mono">Select</span>
+                `;
+                btn.onclick = () => selectChoice(choice, btn);
+                container.appendChild(btn);
+            });
+        }
+
+        function selectChoice(choice, btnElement) {
+            // Disable all buttons in container
+            const buttons = document.getElementById('choices-container').children;
+            for (let btn of buttons) {
+                btn.disabled = true;
+            }
+
+            if (choice.isCorrect) {
+                playSfx('correct');
+                score++;
+                btnElement.classList.remove('bg-zinc-800', 'border-zinc-700');
+                btnElement.classList.add('bg-emerald-900/50', 'border-emerald-500', 'text-emerald-200');
+                btnElement.querySelector('span:last-child').innerText = "🟢 CORRECT";
+                btnElement.querySelector('span:last-child').className = "text-xs text-emerald-400 font-bold";
+                flashFeedback(true);
+                setTimeout(nextQuestion, 1200);
+            } else {
+                playSfx('wrong');
+                btnElement.classList.remove('bg-zinc-800', 'border-zinc-700');
+                btnElement.classList.add('bg-rose-900/50', 'border-rose-500', 'text-rose-200');
+                btnElement.querySelector('span:last-child').innerText = "🔴 WRONG";
+                btnElement.querySelector('span:last-child').className = "text-xs text-rose-400 font-bold";
+                
+                // Highlight the correct one
+                for (let btn of buttons) {
+                    if (btn.innerText.includes('Select')) {
+                        // This wasn't selected, find if it's correct
+                        // Since we don't have the original objects attached, we can query our question object
+                        const currentQ = getCurrentQuestion();
+                        const correctText = currentQ.choices.find(c => c.isCorrect).text;
+                        if (btn.innerText.includes(correctText)) {
+                            btn.classList.add('bg-emerald-900/30', 'border-emerald-500/50', 'text-emerald-200');
+                        }
+                    }
+                }
+
+                triggerShake();
+                flashFeedback(false);
+                setTimeout(nextQuestion, 1600);
+            }
+        }
+
+        // --- STAGE ROUTER ---
+        function nextQuestion() {
+            currentQuestionIdx++;
+
+            // Handle transition to next stages
+            if (currentStage === 1 && currentQuestionIdx >= STAGE1_QUESTIONS.length) {
+                currentStage = 2;
+                currentQuestionIdx = 0;
+                alert("🎉 第一關完成！即將進入第二關：主廚進度回報線！🎧 準備聽取主廚語音吧！");
+            } else if (currentStage === 2 && currentQuestionIdx >= STAGE2_QUESTIONS.length) {
+                currentStage = 3;
+                currentQuestionIdx = 0;
+                alert("🎉 第二關完成！即將進入最後一關：盲盒酒吧實境秀！🍻 聽懂外國客人的點餐吧！");
+            } else if (currentStage === 3 && currentQuestionIdx >= STAGE3_QUESTIONS.length) {
+                // Game Over!
+                endGame();
+                return;
+            }
+
+            loadQuestion();
+        }
+
+        function endGame() {
+            stopTimer();
+
+            // Setup Result Screen
+            document.getElementById('screen-game').classList.add('hidden');
+            document.getElementById('game-header').classList.add('hidden');
+            document.getElementById('screen-result').classList.remove('hidden');
+
+            // Format results
+            document.getElementById('result-user').innerText = `${userClass} ${userName}`;
+            
+            // Format elapsed time
+            const minutes = String(Math.floor(totalElapsedSeconds / 60)).padStart(2, '0');
+            const seconds = String(totalElapsedSeconds % 60).padStart(2, '0');
+            document.getElementById('result-time').innerText = `${minutes}:${seconds}`;
+
+            document.getElementById('result-score').innerText = `${score} / ${totalQuestions}`;
+
+            // Evaluate rank
+            let rank = "";
+            let rankIcon = "";
+            const percentage = (score / totalQuestions) * 100;
+
+            if (percentage === 100) {
+                rank = "👑 完美主廚！無懈可擊的吧檯大佬";
+            } else if (percentage >= 80) {
+                rank = "🌟 優異！專業的酒吧頂級特調師";
+            } else if (percentage >= 60) {
+                rank = "🍺 合格！實習吧檯生，繼續加油！";
+            } else {
+                rank = "☕️ 還需努力！再去多看幾遍講義吧！";
+            }
+
+            document.getElementById('result-rank').innerText = rank;
+        }
+
+        function restartGame() {
+            document.getElementById('screen-result').classList.add('hidden');
+            document.getElementById('screen-landing').classList.remove('hidden');
+            document.getElementById('input-class').value = "";
+            document.getElementById('input-name').value = "";
+        }
+
+        // --- UI FX HELPERS ---
+        function triggerShake() {
+            const container = document.getElementById('app-container');
+            container.classList.add('shake');
+            setTimeout(() => {
+                container.classList.remove('shake');
+            }, 500);
+        }
+
+        function flashFeedback(isCorrect) {
+            // Flash a quick color overlay on screen to indicate result
+            const overlay = document.createElement('div');
+            overlay.className = `absolute inset-0 z-50 pointer-events-none transition-opacity duration-300 ${isCorrect ? 'bg-emerald-500/10' : 'bg-rose-500/10'}`;
+            document.getElementById('app-container').appendChild(overlay);
+            setTimeout(() => {
+                overlay.style.opacity = '0';
+                setTimeout(() => overlay.remove(), 300);
+            }, 400);
+        }
+    </script>
+</body>
+</html>
